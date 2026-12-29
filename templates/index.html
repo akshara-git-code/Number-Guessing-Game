@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHADOW PLAY | Number Challenge</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <main class="game-container" id="gameContainer">
+
+        <header class="header">
+            <div class="logo">SHADOW<span>PLAY.</span></div>
+            <p class="tagline">ENTER THE UNKNOWN</p>
+        </header>
+
+        <!-- Welcome Screen -->
+        <section class="welcome-screen" id="welcomeScreen">
+
+            <div class="game-icon">◈</div>
+
+            <p class="eyebrow">YOUR MIND. YOUR INSTINCTS. YOUR CHALLENGE.</p>
+
+            <h1>Can You<br><span>Crack It?</span></h1>
+
+            <p class="description">
+                A secret number is waiting in the shadows.<br>
+                Trust your instincts and find it.
+            </p>
+
+            <h3>Choose Your Challenge</h3>
+
+            <div class="difficulty-options">
+
+                <button class="difficulty-card" data-level="easy">
+                    <strong>ROOKIE</strong>
+                    <small>10 Attempts</small>
+                </button>
+
+                <button class="difficulty-card active" data-level="medium">
+                    <strong>HUNTER</strong>
+                    <small>7 Attempts</small>
+                </button>
+
+                <button class="difficulty-card" data-level="hard">
+                    <strong>LEGEND</strong>
+                    <small>5 Attempts</small>
+                </button>
+
+            </div>
+
+            <button class="start-btn" id="startBtn">
+                ENTER THE GAME →
+            </button>
+
+        </section>
+
+
+        <!-- Game Screen -->
+        <section class="game-screen hidden" id="gameScreen">
+
+            <p class="eyebrow">THE CHALLENGE BEGINS</p>
+
+            <h1>Find the <span>Number.</span></h1>
+
+            <p class="description">
+                I'm hiding a number between 1 and 100.
+                Can you discover it?
+            </p>
+
+            <div class="stats">
+
+                <div class="stat-card">
+                    <small>ATTEMPTS LEFT</small>
+                    <strong id="attemptsLeft">7</strong>
+                </div>
+
+                <div class="stat-card">
+                    <small>YOUR LEVEL</small>
+                    <strong id="difficultyLabel">MEDIUM</strong>
+                </div>
+
+            </div>
+
+            <form id="guessForm">
+
+                <input
+                    type="number"
+                    id="guessInput"
+                    min="1"
+                    max="100"
+                    placeholder="Enter your guess"
+                    required
+                >
+
+                <button type="submit" class="start-btn">
+                    LOCK IN GUESS →
+                </button>
+
+            </form>
+
+            <p class="message" id="message">
+                Make your first move...
+            </p>
+
+            <button class="restart-btn" id="restartBtn">
+                ← BACK TO MENU
+            </button>
+
+        </section>
+
+
+        <footer>
+            SHADOW PLAY · THINK BEYOND THE OBVIOUS
+        </footer>
+
+    </main>
+
+
+    <script>
+
+        const gameContainer = document.getElementById("gameContainer");
+        const welcomeScreen = document.getElementById("welcomeScreen");
+        const gameScreen = document.getElementById("gameScreen");
+
+        const startBtn = document.getElementById("startBtn");
+        const guessForm = document.getElementById("guessForm");
+        const guessInput = document.getElementById("guessInput");
+
+        const attemptsLeft = document.getElementById("attemptsLeft");
+        const difficultyLabel = document.getElementById("difficultyLabel");
+
+        const message = document.getElementById("message");
+        const restartBtn = document.getElementById("restartBtn");
+
+        let selectedDifficulty = "medium";
+
+
+        // Difficulty selection
+        document.querySelectorAll(".difficulty-card").forEach(card => {
+
+            card.addEventListener("click", () => {
+
+                document.querySelectorAll(".difficulty-card").forEach(item => {
+                    item.classList.remove("active");
+                });
+
+                card.classList.add("active");
+
+                selectedDifficulty = card.dataset.level;
+
+            });
+
+        });
+
+
+        // Start game
+        startBtn.addEventListener("click", async () => {
+
+            try {
+
+                const response = await fetch("/start", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        difficulty: selectedDifficulty
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.error || "Could not start the game.");
+                    return;
+                }
+
+                gameContainer.classList.remove("won", "lost");
+
+                message.classList.remove("win", "lose");
+
+                welcomeScreen.classList.add("hidden");
+                gameScreen.classList.remove("hidden");
+
+                attemptsLeft.textContent = data.attempts_left;
+                difficultyLabel.textContent = data.difficulty.toUpperCase();
+
+                message.textContent = "Make your first move...";
+
+                guessInput.value = "";
+                guessInput.disabled = false;
+
+                guessForm.querySelector("button").disabled = false;
+
+                restartBtn.textContent = "← BACK TO MENU";
+
+                guessInput.focus();
+
+            } catch (error) {
+
+                alert("Server connection error. Please try again.");
+
+            }
+
+        });
+
+
+        // Submit guess
+        guessForm.addEventListener("submit", async (event) => {
+
+            event.preventDefault();
+
+            const guess = guessInput.value;
+
+            if (guess === "") {
+                message.textContent = "Enter a number first!";
+                return;
+            }
+
+            try {
+
+                const response = await fetch("/guess", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        guess: guess
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    message.textContent = data.error || "Something went wrong.";
+                    return;
+                }
+
+                attemptsLeft.textContent = data.attempts_left;
+
+                message.textContent = data.message;
+
+                if (data.result === "win") {
+
+                    message.textContent = "🏆 YOU CRACKED THE CODE!";
+
+                    finishGame("win");
+
+                    celebrate();
+
+                }
+
+                else if (data.result === "lose") {
+
+                    message.textContent = "💀 GAME OVER! " + data.message;
+
+                    finishGame("lose");
+
+                }
+
+                guessInput.value = "";
+
+                if (data.result === "continue") {
+                    guessInput.focus();
+                }
+
+            } catch (error) {
+
+                message.textContent = "Server connection error. Try again.";
+
+            }
+
+        });
+
+
+        // Finish game
+        function finishGame(result) {
+
+            guessInput.disabled = true;
+
+            guessForm.querySelector("button").disabled = true;
+
+            if (result === "win") {
+
+                gameContainer.classList.add("won");
+
+                message.classList.add("win");
+
+                restartBtn.textContent = "PLAY AGAIN ↻";
+
+            }
+
+            else {
+
+                gameContainer.classList.add("lost");
+
+                message.classList.add("lose");
+
+                restartBtn.textContent = "TRY AGAIN ↻";
+
+            }
+
+        }
+
+
+        // Victory confetti
+        function celebrate() {
+
+            const colors = ["#00e68a", "#d6b66c", "#ffffff", "#80ffc5"];
+
+            for (let i = 0; i < 70; i++) {
+
+                const particle = document.createElement("div");
+
+                particle.classList.add("confetti");
+
+                particle.style.left = Math.random() * 100 + "vw";
+
+                particle.style.background =
+                    colors[Math.floor(Math.random() * colors.length)];
+
+                particle.style.animationDelay =
+                    Math.random() * 1.5 + "s";
+
+                particle.style.animationDuration =
+                    (2 + Math.random() * 2) + "s";
+
+                document.body.appendChild(particle);
+
+                setTimeout(() => {
+                    particle.remove();
+                }, 5000);
+
+            }
+
+        }
+
+
+        // Back to menu / Play again
+        restartBtn.addEventListener("click", () => {
+
+            gameContainer.classList.remove("won", "lost");
+
+            message.classList.remove("win", "lose");
+
+            gameScreen.classList.add("hidden");
+
+            welcomeScreen.classList.remove("hidden");
+
+            restartBtn.textContent = "← BACK TO MENU";
+
+            message.textContent = "Make your first move...";
+
+            guessInput.disabled = false;
+
+            guessForm.querySelector("button").disabled = false;
+
+        });
+
+    </script>
+
+</body>
+</html>
