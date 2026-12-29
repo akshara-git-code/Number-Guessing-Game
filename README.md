@@ -51,7 +51,10 @@ Number-Guessing-Game/
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/akshara-git-code/Number-Guessing-Game.git
 ```
 
 ### 2. Navigate to the project folder
