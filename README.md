@@ -89,13 +89,7 @@ http://127.0.0.1:5000
 5. Follow the hints to find the secret number.
 6. Guess correctly before you run out of attempts!
 
-## 📸 Game Preview
 
-_Add a screenshot of your game here._
-
-## 👨‍💻 Author
-
-Created with ❤️ using Python and Flask.
 
 ---
 
